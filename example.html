@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Firebase Email Collector - Example</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 500px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    input {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      padding: 10px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .message {
+      padding: 10px;
+      border-radius: 4px;
+      margin-top: 10px;
+    }
+    .success {
+      background: #d4edda;
+      color: #155724;
+    }
+    .error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+  </style>
+</head>
+<body>
+  <h1>Email Collector Example</h1>
+  <p>Enter your email to join the waitlist:</p>
+  
+  <form id="email-form">
+    <input 
+      type="email" 
+      id="email-input" 
+      placeholder="you@example.com" 
+      required
+    >
+    <button type="submit">Submit</button>
+  </form>
+
+  <div id="message"></div>
+
+  <script type="module">
+    // Import from local build (in production, use npm package)
+    import { EmailCollector } from './dist/index.esm.js';
+    
+    // Import Firebase from CDN
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+
+    // Your Firebase config
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "your-app.firebaseapp.com",
+      projectId: "your-project-id",
+      storageBucket: "your-app.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:123456789:web:abcdef"
+    };
+
+    // Create collector
+    const collector = new EmailCollector(firebaseConfig, {
+      collectionPath: 'example-emails',
+      additionalFields: {
+        source: 'example-page'
+      },
+      onSuccess: (result) => {
+        console.log('Email submitted successfully:', result.id);
+      },
+      onError: (error) => {
+        console.error('Submission error:', error);
+      }
+    });
+
+    // Handle form submission
+    const form = document.getElementById('email-form');
+    const emailInput = document.getElementById('email-input');
+    const messageDiv = document.getElementById('message');
+    const submitButton = form.querySelector('button');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const email = emailInput.value;
+      submitButton.disabled = true;
+      messageDiv.textContent = '';
+      messageDiv.className = 'message';
+
+      try {
+        const result = await collector.submitEmail(email, {
+          referrer: document.referrer || 'direct',
+          timestamp: new Date().toISOString()
+        });
+
+        messageDiv.textContent = '✓ Thank you! Your email has been saved.';
+        messageDiv.classList.add('success');
+        emailInput.value = '';
+
+      } catch (error) {
+        messageDiv.textContent = '✗ Something went wrong. Please try again.';
+        messageDiv.classList.add('error');
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

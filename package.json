@@ -1,0 +1,48 @@
+{
+  "name": "@absentialslab/firebase-email-collector",
+  "version": "1.0.0",
+  "description": "Simple Firebase email collection for landing pages and waitlists",
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.esm.js",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "firebase",
+    "email",
+    "landing-page",
+    "waitlist",
+    "firestore",
+    "email-collection"
+  ],
+  "author": "N-Back Pro",
+  "license": "MIT",
+  "peerDependencies": {
+    "firebase": "^10.0.0 || ^11.0.0"
+  },
+  "devDependencies": {
+    "@babel/preset-env": "^7.23.0",
+    "babel-jest": "^29.7.0",
+    "firebase": "^11.0.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/firebase-email-collector"
+  }
+}
