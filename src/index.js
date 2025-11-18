@@ -26,6 +26,28 @@ export class EmailCollector {
   }
 
   /**
+   * Sanitize object to remove dangerous properties
+   * @param {Object} obj - Object to sanitize
+   * @returns {Object} Sanitized object
+   */
+  sanitizeData(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      return {};
+    }
+
+    const dangerous = ['__proto__', 'constructor', 'prototype'];
+    const sanitized = {};
+
+    for (const key in obj) {
+      if (obj.hasOwnProperty(key) && !dangerous.includes(key)) {
+        sanitized[key] = obj[key];
+      }
+    }
+
+    return sanitized;
+  }
+
+  /**
    * Submit an email to Firestore
    * @param {string} email - Email address to submit
    * @param {Object} customData - Additional custom data to include
@@ -39,12 +61,15 @@ export class EmailCollector {
     }
 
     try {
+      // Sanitize custom data to prevent prototype pollution
+      const sanitizedCustomData = this.sanitizeData(customData);
+
       // Prepare data
       let dataToSubmit = {
         email,
         createdAt: serverTimestamp(),
         ...this.additionalFields,
-        ...customData
+        ...sanitizedCustomData
       };
 
       // Call beforeSubmit hook if provided

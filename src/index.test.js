@@ -73,6 +73,73 @@ describe('EmailCollector', () => {
     });
   });
 
+  describe('sanitizeData', () => {
+    let collector;
+
+    beforeEach(() => {
+      collector = new EmailCollector(mockFirebaseConfig);
+    });
+
+    it('should remove dangerous properties', () => {
+      const malicious = {
+        name: 'John',
+        __proto__: { polluted: true },
+        constructor: { polluted: true },
+        prototype: { polluted: true },
+      };
+
+      const sanitized = collector.sanitizeData(malicious);
+
+      expect(sanitized).toEqual({ name: 'John' });
+      expect(sanitized.__proto__).toBeUndefined();
+      expect(sanitized.constructor).toBeUndefined();
+      expect(sanitized.prototype).toBeUndefined();
+    });
+
+    it('should keep safe properties', () => {
+      const safe = {
+        name: 'John',
+        email: 'john@example.com',
+        age: 30,
+        tags: ['user', 'premium'],
+      };
+
+      const sanitized = collector.sanitizeData(safe);
+
+      expect(sanitized).toEqual(safe);
+    });
+
+    it('should handle empty objects', () => {
+      expect(collector.sanitizeData({})).toEqual({});
+    });
+
+    it('should handle null and undefined', () => {
+      expect(collector.sanitizeData(null)).toEqual({});
+      expect(collector.sanitizeData(undefined)).toEqual({});
+    });
+
+    it('should handle non-objects', () => {
+      expect(collector.sanitizeData('string')).toEqual({});
+      expect(collector.sanitizeData(123)).toEqual({});
+      expect(collector.sanitizeData(true)).toEqual({});
+    });
+
+    it('should handle arrays', () => {
+      expect(collector.sanitizeData([1, 2, 3])).toEqual({});
+    });
+
+    it('should only include own properties', () => {
+      const parent = { inherited: 'value' };
+      const child = Object.create(parent);
+      child.own = 'property';
+
+      const sanitized = collector.sanitizeData(child);
+
+      expect(sanitized).toEqual({ own: 'property' });
+      expect(sanitized.inherited).toBeUndefined();
+    });
+  });
+
   describe('isValidEmail', () => {
     let collector;
 
@@ -138,6 +205,27 @@ describe('EmailCollector', () => {
           email,
           createdAt: 'mock-timestamp',
           ...customData,
+        }
+      );
+    });
+
+    it('should sanitize custom data to prevent prototype pollution', async () => {
+      const email = 'test@example.com';
+      const maliciousData = {
+        name: 'John',
+        __proto__: { polluted: true },
+        constructor: { polluted: true },
+        prototype: { polluted: true },
+      };
+
+      await collector.submitEmail(email, maliciousData);
+
+      expect(addDoc).toHaveBeenCalledWith(
+        { path: 'emails' },
+        {
+          email,
+          createdAt: 'mock-timestamp',
+          name: 'John',
         }
       );
     });
